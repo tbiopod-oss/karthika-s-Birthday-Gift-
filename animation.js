@@ -207,6 +207,12 @@
     },
     {
       type: "video",
+      src: "assets/gift-opening.mp4",
+      caption: "Unwrapping your birthday gift together—every smile made it unforgettable.",
+      alt: "Video of opening your birthday gift together"
+    },
+    {
+      type: "video",
       src: "assets/cake-cutting.mp4",
       caption: "Cutting the cake together and sharing the sweetest moment on film.",
       alt: "Video of cutting the birthday cake and sharing cake together"
@@ -317,7 +323,7 @@
     }
   }
 
-  function stopAlbumVideo() {
+  function stopAlbumVideo(unload = false) {
     if (!albumVideo) {
       return;
     }
@@ -325,6 +331,10 @@
       albumVideo.pause();
       if (Number.isFinite(albumVideo.currentTime) && albumVideo.currentTime > 0) {
         albumVideo.currentTime = 0;
+      }
+      if (unload && albumVideo.hasAttribute("src")) {
+        albumVideo.removeAttribute("src");
+        albumVideo.load();
       }
     } catch (_) {
       // Ignore
@@ -346,7 +356,7 @@
         // Ignore
       }
     }
-    stopAlbumVideo();
+    stopAlbumVideo(true);
   }
 
   // =========================================================
@@ -445,14 +455,17 @@
       }
       if (albumVideo) {
         if (albumVideo.getAttribute("src") !== leftItem.src) {
+          stopAlbumVideo(false);
           albumVideo.src = leftItem.src;
+          albumVideo.load();
         }
         albumVideo.autoplay = false;
         albumVideo.setAttribute("aria-label", leftItem.alt);
+        albumVideo.setAttribute("aria-describedby", "leftCaption");
         albumVideo.hidden = false;
       }
     } else {
-      stopAlbumVideo();
+      stopAlbumVideo(true);
       if (albumVideo) {
         albumVideo.hidden = true;
       }
@@ -516,7 +529,7 @@
     const stepIdx = findStepIndexForItem(steps, currentItemIndex);
 
     if (delta > 0 && stepIdx >= steps.length - 1) {
-      stopAlbumVideo();
+      stopAlbumVideo(true);
       revealBirthdayApp(true);
       return;
     }
@@ -525,7 +538,7 @@
     if (nextIdx === stepIdx) {
       return;
     }
-    stopAlbumVideo();
+    stopAlbumVideo(!steps[nextIdx].isVideo);
     currentItemIndex = steps[nextIdx].leftIndex;
     renderAlbum(delta > 0 ? "next" : "prev");
   }
@@ -728,7 +741,7 @@
   function enterBookEntryGate(useStillImage = false) {
     currentView = "book-entry";
     document.body.dataset.view = currentView;
-    stopAlbumVideo();
+    stopAlbumVideo(true);
 
     setScreenHidden(introScreen, true);
     setScreenHidden(photoBookScreen, true);

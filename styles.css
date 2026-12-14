@@ -551,6 +551,11 @@ body {
     0 2px 5px rgba(68, 38, 22, 0.12);
 }
 
+.album-video:focus-visible {
+  outline: 3px solid rgba(201, 71, 114, 0.55);
+  outline-offset: 4px;
+}
+
 .book-spread.is-video-step {
   grid-template-columns: minmax(0, 1fr);
   background: linear-gradient(
