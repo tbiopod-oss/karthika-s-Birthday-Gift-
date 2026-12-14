@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Happy Birthday — K1 Surprise</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23fdf9f7'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23c84b73'/%3E%3Cpath d='M32 21c-2.6-3.4-8.2-3.1-10.3.8-2.2 4 .5 9.1 10.3 15.8 9.8-6.7 12.5-11.8 10.3-15.8-2.1-3.9-7.7-4.2-10.3-.8z' fill='%23fff8fa'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-view="intro">
+    <!-- =========================================================
+         Screen 1: Opening Full-Viewport Film (Hold Last Frame + Continue)
+         ========================================================= -->
+    <section
+      class="intro-screen"
+      id="introScreen"
+      aria-label="Birthday surprise intro film"
+    >
+      <div class="intro-media-wrap">
+        <video
+          class="intro-video"
+          id="introVideo"
+          src="assets/opening-video.mp4"
+          poster="assets/opening-poster.jpg"
+          muted
+          playsinline
+          preload="auto"
+          aria-label="Animated rose-petal birthday intro film"
+        ></video>
+
+        <!-- Upper-left caption kept away from faces, glowing pink heart, and petals -->
+        <p class="intro-caption" id="introCaption">
+          A little surprise, just for you
+        </p>
+
+        <div class="intro-controls" id="introControls" role="group" aria-label="Intro playback controls">
+          <button
+            type="button"
+            class="intro-btn intro-btn-sound"
+            id="soundToggleBtn"
+            aria-pressed="false"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5l5 7m0-7l-5 7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="sound-label">Unmute Sound</span>
+          </button>
+
+          <button
+            type="button"
+            class="intro-btn intro-btn-skip"
+            id="skipIntroBtn"
+          >
+            Skip Intro
+          </button>
+        </div>
+
+        <div
+          class="gate-bar"
+          id="firstContinueGate"
+          role="region"
+          aria-label="Continue to next chapter"
+          hidden
+        >
+          <p class="gate-label">Ready for the next moment</p>
+          <div class="gate-actions">
+            <button
+              type="button"
+              class="btn btn-primary btn-compact"
+              id="continueToSecondBtn"
+            >
+              Continue
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              id="replayFirstBtn"
+            >
+              Replay
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="intro-fallback"
+          id="introFallback"
+          role="region"
+          aria-label="Intro playback options"
+          hidden
+        >
+          <p class="intro-fallback-text" id="introFallbackText">
+            Tap Play Intro to watch the film, or continue ahead.
+          </p>
+          <div class="intro-fallback-actions">
+            <button
+              type="button"
+              class="btn btn-primary btn-compact"
+              id="playIntroBtn"
+            >
+              Play Intro
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              id="fallbackSkipBtn"
+            >
+              Continue
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         Screen 2: Heart-Book Film -> Held Open Blank-Book Entry
+         ========================================================= -->
+    <section
+      class="second-screen"
+      id="secondScreen"
+      aria-label="Heart book keepsake film"
+      hidden
+      aria-hidden="true"
+    >
+      <div class="intro-media-wrap">
+        <video
+          class="intro-video"
+          id="secondVideo"
+          src="assets/second-video.mp4"
+          poster="assets/second-poster.jpg"
+          muted
+          playsinline
+          preload="auto"
+          aria-label="Characters exchanging a heart book that opens to blank pages"
+        ></video>
+
+        <img
+          class="book-end-still"
+          id="bookEndStill"
+          src="assets/second-end-frame.jpg"
+          alt="Open keepsake book resting on a warm wooden surface"
+          width="1920"
+          height="1080"
+          hidden
+        />
+
+        <div class="intro-controls" id="secondControls" role="group" aria-label="Second film controls">
+          <button
+            type="button"
+            class="intro-btn intro-btn-sound"
+            id="secondSoundToggleBtn"
+            aria-pressed="false"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5l5 7m0-7l-5 7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="sound-label">Unmute Sound</span>
+          </button>
+
+          <button
+            type="button"
+            class="intro-btn intro-btn-skip"
+            id="skipSecondBtn"
+          >
+            Skip to Book
+          </button>
+        </div>
+
+        <div
+          class="gate-bar gate-bar-book"
+          id="bookEntryGate"
+          role="region"
+          aria-label="Open photo book"
+          hidden
+        >
+          <p class="gate-label" id="bookEntryLabel" tabindex="-1">
+            Your keepsake album is ready
+          </p>
+          <div class="gate-actions">
+            <button
+              type="button"
+              class="btn btn-primary btn-compact"
+              id="openPhotoBookBtn"
+            >
+              Open Photo Book
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              id="openBirthdayCardBtn"
+            >
+              Open Birthday Card
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-compact"
+              id="replaySecondBtn"
+            >
+              Replay Film
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="intro-fallback"
+          id="secondFallback"
+          role="region"
+          aria-label="Second film playback options"
+          hidden
+        >
+          <p class="intro-fallback-text" id="secondFallbackText">
+            Tap Play Film to watch, or view the open keepsake book.
+          </p>
+          <div class="intro-fallback-actions">
+            <button
+              type="button"
+              class="btn btn-primary btn-compact"
+              id="playSecondBtn"
+            >
+              Play Film
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              id="secondFallbackSkipBtn"
+            >
+              View Open Book
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         Screen 3: Interactive Hardcover Photo Album
+         ========================================================= -->
+    <section
+      class="photo-book-screen"
+      id="photoBookScreen"
+      aria-labelledby="albumHeading"
+      hidden
+      aria-hidden="true"
+    >
+      <!-- Visual continuity with second-end-frame.jpg wooden surface -->
+      <div class="wood-backdrop" aria-hidden="true">
+        <img
+          class="wood-backdrop-img"
+          src="assets/second-end-frame.jpg"
+          alt=""
+          width="1920"
+          height="1080"
+          decoding="async"
+        />
+        <div class="wood-backdrop-scrim"></div>
+      </div>
+
+      <div class="album-shell">
+        <header class="album-header">
+          <h2 class="album-title" id="albumHeading" tabindex="-1">
+            Our Moments
+          </h2>
+          <p class="album-progress" id="albumProgress" aria-live="polite">
+            Spread 1 of 5
+          </p>
+        </header>
+
+        <div class="album-book" id="albumBook">
+          <div class="book-cover">
+            <div class="book-pages-stack">
+              <div class="book-spread" id="bookSpread">
+                <article class="album-page album-page-left" id="albumPageLeft">
+                  <figure class="page-figure">
+                    <div class="photo-slot">
+                      <img
+                        class="album-photo"
+                        id="leftPhoto"
+                        src="assets/photos/photo-01.jpeg"
+                        alt=""
+                        decoding="async"
+                      />
+                    </div>
+                    <figcaption class="photo-caption" id="leftCaption"></figcaption>
+                  </figure>
+                  <span class="page-number" id="leftPageNum" aria-hidden="true">1</span>
+                </article>
+
+                <div class="book-spine" aria-hidden="true"></div>
+
+                <article class="album-page album-page-right" id="albumPageRight">
+                  <figure class="page-figure">
+                    <div class="photo-slot">
+                      <img
+                        class="album-photo"
+                        id="rightPhoto"
+                        src="assets/photos/photo-02.jpeg"
+                        alt=""
+                        decoding="async"
+                      />
+                    </div>
+                    <figcaption class="photo-caption" id="rightCaption"></figcaption>
+                  </figure>
+                  <span class="page-number" id="rightPageNum" aria-hidden="true">2</span>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="album-controls" aria-label="Photo book navigation">
+          <div class="album-nav-group">
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              id="prevPageBtn"
+              aria-label="Previous page"
+            >
+              &larr; Previous
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              id="nextPageBtn"
+              aria-label="Next page"
+            >
+              Next &rarr;
+            </button>
+          </div>
+
+          <div class="album-dest-group">
+            <button
+              type="button"
+              class="btn btn-primary btn-compact"
+              id="albumBirthdayBtn"
+            >
+              Open Birthday Card
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-compact album-btn-wood"
+              id="albumBackBookBtn"
+            >
+              Back to Film
+            </button>
+          </div>
+        </nav>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         Screen 4: Dedicated Final Birthday Card (Fountain Photo + Dual Quotes)
+         ========================================================= -->
+    <main class="page-shell" id="birthdayReveal" hidden aria-hidden="true">
+      <div class="ambient-glow" aria-hidden="true"></div>
+
+      <section class="birthday-hero" aria-labelledby="birthdayHeading">
+        <div class="stage-column">
+          <figure class="stage-frame finale-frame">
+            <div class="finale-stage">
+              <img
+                class="finale-photo"
+                id="finalePhoto"
+                src="assets/photos/photo-01.jpeg"
+                alt="Couple smiling together at night beside glowing colorful fountains"
+                width="1600"
+                height="1200"
+                decoding="async"
+              />
+            </div>
+          </figure>
+        </div>
+
+        <div class="copy-column">
+          <div class="eyebrow-row">
+            <span class="eyebrow-pill">Blush &amp; Petal Keepsake</span>
+          </div>
+
+          <h1 class="hero-title" id="birthdayHeading" tabindex="-1">
+            Happy Birthday!
+          </h1>
+
+          <div class="hero-dedication" aria-label="Birthday dedication">
+            <p class="hero-lead dedication-text">
+              I'd rather ask Thousand Apology than hurting you even once, so Sorry If your Hubby done anything Hurts you.
+            </p>
+            <p class="hero-lead dedication-text dedication-second">
+              I'll love you more than Anything and take care of you as you are my everything.
+            </p>
+            <p class="dedication-signoff">
+              <span class="signoff-warm">Lovee youu and Happy Birthday,</span>
+              <span class="soulmate-accent">my Soulmate</span>
+            </p>
+          </div>
+
+          <div class="actions-row">
+            <button
+              type="button"
+              class="btn btn-ghost"
+              id="replayIntroBtn"
+            >
+              Replay Intro
+            </button>
+          </div>
+
+          <div class="download-row">
+            <a
+              class="download-card-link"
+              id="downloadCardLink"
+              href="assets/birthday-card.png"
+              download="birthday-card.png"
+            >
+              <svg class="download-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Download card</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="animation.js"></script>
+  </body>
+</html>
