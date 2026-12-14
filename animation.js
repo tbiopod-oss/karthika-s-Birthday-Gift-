@@ -35,6 +35,8 @@
   const nextPageBtn = document.getElementById("nextPageBtn");
   const albumBirthdayBtn = document.getElementById("albumBirthdayBtn");
   const albumBackBookBtn = document.getElementById("albumBackBookBtn");
+  const albumMusic = document.getElementById("albumMusic");
+  const albumMusicBtn = document.getElementById("albumMusicBtn");
 
   // Screen 4 elements (Dedicated Final Birthday Keepsake Card)
   const birthdayReveal = document.getElementById("birthdayReveal");
@@ -434,6 +436,155 @@
     }
   }
 
+  const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Escape"]);
+  const GESTURE_EVENTS = ["pointerdown", "click", "keydown"];
+
+  function isValidUserGestureEvent(event) {
+    if (event && !event.isTrusted) {
+      return false;
+    }
+    if (event && event.type === "pointerdown" && typeof event.button === "number" && event.button > 0) {
+      return false;
+    }
+    if (event && event.type === "keydown" && MODIFIER_KEYS.has(event.key)) {
+      return false;
+    }
+    return !navigator.userActivation || navigator.userActivation.isActive;
+  }
+
+  function setWindowGestureCapture(handler, enabled) {
+    for (const evt of GESTURE_EVENTS) {
+      if (enabled) {
+        window.addEventListener(evt, handler, { capture: true, passive: true });
+      } else {
+        window.removeEventListener(evt, handler, { capture: true });
+      }
+    }
+  }
+
+  const ALBUM_MUSIC_VOLUME = 0.30;
+  let albumMusicUserOff = false;
+  let albumMusicStepIsVideo = false;
+  let albumMusicRetryArmed = false;
+
+  function syncAlbumMusicUI() {
+    if (!albumMusicBtn) {
+      return;
+    }
+    const isPlaying = Boolean(albumMusic && !albumMusic.paused && !albumMusic.ended);
+    albumMusicBtn.setAttribute("aria-pressed", isPlaying ? "true" : "false");
+    const label = albumMusicBtn.querySelector(".album-music-label");
+    if (albumMusicStepIsVideo) {
+      albumMusicBtn.setAttribute("aria-label", "Album music paused during video");
+      if (label) {
+        label.textContent = albumMusicUserOff ? "Music: Off" : "Music: Paused";
+      }
+      return;
+    }
+    albumMusicBtn.setAttribute(
+      "aria-label",
+      isPlaying ? "Music on, turn off album music" : "Music off, turn on album music"
+    );
+    if (label) {
+      label.textContent = isPlaying ? "Music: On" : "Music: Off";
+    }
+  }
+
+  function disarmAlbumMusicRetry() {
+    if (!albumMusicRetryArmed) {
+      return;
+    }
+    albumMusicRetryArmed = false;
+    setWindowGestureCapture(onAlbumMusicRetryGesture, false);
+  }
+
+  function onAlbumMusicRetryGesture(event) {
+    if (currentView !== "photo-book" || albumMusicStepIsVideo || albumMusicUserOff) {
+      disarmAlbumMusicRetry();
+      return;
+    }
+    if (!isValidUserGestureEvent(event)) {
+      return;
+    }
+    disarmAlbumMusicRetry();
+    if (event && event.target && albumMusicBtn && albumMusicBtn.contains(event.target)) {
+      return;
+    }
+    syncAlbumMusicPlayback(false);
+  }
+
+  function armAlbumMusicRetry() {
+    if (albumMusicRetryArmed) {
+      return;
+    }
+    albumMusicRetryArmed = true;
+    setWindowGestureCapture(onAlbumMusicRetryGesture, true);
+  }
+
+  function pauseAlbumMusic() {
+    disarmAlbumMusicRetry();
+    if (albumMusic) {
+      try {
+        albumMusic.pause();
+      } catch (_) {
+        // Ignore
+      }
+    }
+    syncAlbumMusicUI();
+  }
+
+  function syncAlbumMusicPlayback(fromManualClick = false) {
+    if (!albumMusic) {
+      return;
+    }
+    if (currentView !== "photo-book" || albumMusicStepIsVideo || albumMusicUserOff) {
+      pauseAlbumMusic();
+      return;
+    }
+    if (isReducedMotion() && !fromManualClick) {
+      pauseAlbumMusic();
+      return;
+    }
+
+    albumMusic.loop = true;
+    albumMusic.muted = false;
+    albumMusic.volume = ALBUM_MUSIC_VOLUME;
+
+    if (!albumMusic.paused) {
+      disarmAlbumMusicRetry();
+      syncAlbumMusicUI();
+      return;
+    }
+
+    try {
+      const p = albumMusic.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (currentView !== "photo-book" || albumMusicStepIsVideo || albumMusicUserOff) {
+            pauseAlbumMusic();
+            return;
+          }
+          disarmAlbumMusicRetry();
+          syncAlbumMusicUI();
+        }).catch(() => {
+          syncAlbumMusicUI();
+          if (
+            currentView === "photo-book" &&
+            !albumMusicStepIsVideo &&
+            !albumMusicUserOff &&
+            !isReducedMotion()
+          ) {
+            armAlbumMusicRetry();
+          }
+        });
+      } else {
+        syncAlbumMusicUI();
+      }
+    } catch (_) {
+      syncAlbumMusicUI();
+    }
+  }
+
   function pauseAllVideos() {
     if (introVideo) {
       try {
@@ -450,6 +601,7 @@
       }
     }
     stopAlbumVideo(true);
+    pauseAlbumMusic();
     stopFinaleAudio(true);
   }
 
@@ -543,7 +695,10 @@
       bookSpread.classList.toggle("is-video-step", step.isVideo);
     }
 
+    albumMusicStepIsVideo = Boolean(step.isVideo);
+
     if (step.isVideo && leftItem) {
+      pauseAlbumMusic();
       if (leftPhoto) {
         leftPhoto.hidden = true;
       }
@@ -615,6 +770,8 @@
     if (direction) {
       triggerPageTurnAnimation(direction);
     }
+
+    syncAlbumMusicPlayback(false);
   }
 
   function stepAlbum(delta) {
@@ -698,16 +855,13 @@
 
   let pendingAudioRestore = false;
   let audioRestoreArmed = false;
-  const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Escape"]);
 
   function disarmAudioRestore() {
     if (!audioRestoreArmed) {
       return;
     }
     audioRestoreArmed = false;
-    window.removeEventListener("pointerdown", restoreIntroAudioOnGesture, { capture: true });
-    window.removeEventListener("click", restoreIntroAudioOnGesture, { capture: true });
-    window.removeEventListener("keydown", restoreIntroAudioOnGesture, { capture: true });
+    setWindowGestureCapture(restoreIntroAudioOnGesture, false);
   }
 
   function restoreIntroAudioOnGesture(event) {
@@ -715,16 +869,7 @@
       disarmAudioRestore();
       return;
     }
-    if (event && !event.isTrusted) {
-      return;
-    }
-    if (event && event.type === "pointerdown" && typeof event.button === "number" && event.button > 0) {
-      return;
-    }
-    if (event && event.type === "keydown" && MODIFIER_KEYS.has(event.key)) {
-      return;
-    }
-    if (navigator.userActivation && !navigator.userActivation.isActive) {
+    if (!isValidUserGestureEvent(event)) {
       return;
     }
 
@@ -756,9 +901,7 @@
       return;
     }
     audioRestoreArmed = true;
-    window.addEventListener("pointerdown", restoreIntroAudioOnGesture, { capture: true, passive: true });
-    window.addEventListener("click", restoreIntroAudioOnGesture, { capture: true, passive: true });
-    window.addEventListener("keydown", restoreIntroAudioOnGesture, { capture: true, passive: true });
+    setWindowGestureCapture(restoreIntroAudioOnGesture, true);
   }
 
   function startIntroStage(stageName, { autoplay = true, resetTime = false, fromHistory = false, allowReducedMotionPlay = false } = {}) {
@@ -772,6 +915,7 @@
 
     pauseIntroMedia(cfg.otherVideo, false);
     stopAlbumVideo(true);
+    pauseAlbumMusic();
     stopFinaleAudio(true);
 
     setScreenHidden(birthdayReveal, true);
@@ -1046,6 +1190,9 @@
           true
         );
       }
+      if (currentView === "photo-book" && albumMusic && !albumMusic.paused) {
+        pauseAlbumMusic();
+      }
       return;
     }
 
@@ -1148,6 +1295,34 @@
   if (albumBackBookBtn) {
     albumBackBookBtn.addEventListener("click", () => {
       goBackToFilmFromAlbum();
+    });
+  }
+
+  if (albumMusic) {
+    albumMusic.addEventListener("play", syncAlbumMusicUI);
+    albumMusic.addEventListener("playing", syncAlbumMusicUI);
+    albumMusic.addEventListener("pause", syncAlbumMusicUI);
+    albumMusic.addEventListener("ended", syncAlbumMusicUI);
+  }
+
+  if (albumVideo) {
+    albumVideo.addEventListener("play", pauseAlbumMusic);
+  }
+
+  if (albumMusicBtn) {
+    albumMusicBtn.addEventListener("click", () => {
+      if (albumMusicStepIsVideo) {
+        albumMusicUserOff = !albumMusicUserOff;
+        pauseAlbumMusic();
+        return;
+      }
+      if (albumMusic && !albumMusic.paused) {
+        albumMusicUserOff = true;
+        pauseAlbumMusic();
+      } else {
+        albumMusicUserOff = false;
+        syncAlbumMusicPlayback(true);
+      }
     });
   }
 
