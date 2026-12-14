@@ -788,7 +788,7 @@ body {
   z-index: 0;
   pointer-events: none;
   background: url("assets/card-hands.png") no-repeat center center / contain;
-  opacity: 0.14;
+  opacity: 0.28;
 }
 
 .hero-dedication > * {

@@ -641,6 +641,8 @@
   function openPhotoBook(resetToFirst = true, restoredIndex = null) {
     currentView = "photo-book";
     document.body.dataset.view = currentView;
+    pendingAudioRestore = false;
+    disarmAudioRestore();
     pauseAllVideos();
 
     if (resetToFirst) {
@@ -675,9 +677,9 @@
       showFallback: showFirstFallback,
       hideFallback: hideFirstFallback,
       hideOtherFallback: hideSecondFallback,
-      reducedMsg: "Reduced motion is active. Tap Play with sound to watch, or skip ahead.",
-      pausedMsg: "Intro film paused. Tap Play with sound to watch, or skip ahead.",
-      blockedMsg: "Tap Play with sound to start the film with audio."
+      reducedMsg: "Reduced motion is active. Tap Play Intro to watch, or skip ahead.",
+      pausedMsg: "Intro film paused. Tap Play Intro to watch, or skip ahead.",
+      blockedMsg: "Playback paused by browser policy. Tap Play Intro to watch."
     },
     second: {
       screen: secondScreen,
@@ -688,11 +690,76 @@
       showFallback: showSecondFallback,
       hideFallback: hideSecondFallback,
       hideOtherFallback: hideFirstFallback,
-      reducedMsg: "Reduced motion is active. Tap Play with sound to watch, or skip to the photo book.",
-      pausedMsg: "Second film paused. Tap Play with sound to watch, or skip to the photo book.",
-      blockedMsg: "Tap Play with sound to watch the film with audio."
+      reducedMsg: "Reduced motion is active. Tap Play Film to watch, or skip to the photo book.",
+      pausedMsg: "Second film paused. Tap Play Film to watch, or skip to the photo book.",
+      blockedMsg: "Playback paused by browser policy. Tap Play Film to watch."
     }
   };
+
+  let pendingAudioRestore = false;
+  let audioRestoreArmed = false;
+  const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Escape"]);
+
+  function disarmAudioRestore() {
+    if (!audioRestoreArmed) {
+      return;
+    }
+    audioRestoreArmed = false;
+    window.removeEventListener("pointerdown", restoreIntroAudioOnGesture, { capture: true });
+    window.removeEventListener("click", restoreIntroAudioOnGesture, { capture: true });
+    window.removeEventListener("keydown", restoreIntroAudioOnGesture, { capture: true });
+  }
+
+  function restoreIntroAudioOnGesture(event) {
+    if (!pendingAudioRestore) {
+      disarmAudioRestore();
+      return;
+    }
+    if (event && !event.isTrusted) {
+      return;
+    }
+    if (event && event.type === "pointerdown" && typeof event.button === "number" && event.button > 0) {
+      return;
+    }
+    if (event && event.type === "keydown" && MODIFIER_KEYS.has(event.key)) {
+      return;
+    }
+    if (navigator.userActivation && !navigator.userActivation.isActive) {
+      return;
+    }
+
+    pendingAudioRestore = false;
+    disarmAudioRestore();
+
+    ensureVideoSoundOn(introVideo);
+    ensureVideoSoundOn(secondVideo);
+
+    const activeVideo =
+      currentView === "intro" ? introVideo : currentView === "second" ? secondVideo : null;
+    if (activeVideo && activeVideo.paused && !isReducedMotion()) {
+      try {
+        const p = activeVideo.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            // Ignore if playback cannot resume yet
+          });
+        }
+      } catch (_) {
+        // Ignore
+      }
+    }
+  }
+
+  function armAudioRestore() {
+    pendingAudioRestore = true;
+    if (audioRestoreArmed) {
+      return;
+    }
+    audioRestoreArmed = true;
+    window.addEventListener("pointerdown", restoreIntroAudioOnGesture, { capture: true, passive: true });
+    window.addEventListener("click", restoreIntroAudioOnGesture, { capture: true, passive: true });
+    window.addEventListener("keydown", restoreIntroAudioOnGesture, { capture: true, passive: true });
+  }
 
   function startIntroStage(stageName, { autoplay = true, resetTime = false, fromHistory = false, allowReducedMotionPlay = false } = {}) {
     const cfg = INTRO_STAGE_CONFIG[stageName];
@@ -727,6 +794,8 @@
 
     const blockedByReducedMotion = isReducedMotion() && !allowReducedMotionPlay;
     if (fromHistory || !autoplay || blockedByReducedMotion) {
+      pendingAudioRestore = false;
+      disarmAudioRestore();
       pauseIntroMedia(cfg.video, fromHistory);
       cfg.showFallback(blockedByReducedMotion ? cfg.reducedMsg : cfg.pausedMsg, true);
       if (fromHistory && cfg.playBtn) {
@@ -736,23 +805,60 @@
     }
 
     cfg.hideFallback();
-    const handlePlayRejected = () => {
+
+    const showManualPlayFallback = () => {
       if (currentView !== stageName) {
         return;
       }
+      pendingAudioRestore = false;
+      disarmAudioRestore();
       ensureVideoSoundOn(cfg.video);
       pauseIntroMedia(cfg.video, false);
       cfg.showFallback(cfg.blockedMsg, true);
       focusFallbackIfUnfocused(cfg.playBtn);
     };
 
+    const tryMutedFallback = () => {
+      if (currentView !== stageName) {
+        return;
+      }
+      if (isReducedMotion() && !allowReducedMotionPlay) {
+        showManualPlayFallback();
+        return;
+      }
+      cfg.video.muted = true;
+      armAudioRestore();
+      try {
+        const pm = cfg.video.play();
+        if (pm && typeof pm.then === "function") {
+          pm.then(() => {
+            if (currentView !== stageName) {
+              return;
+            }
+            cfg.hideFallback();
+          }).catch(showManualPlayFallback);
+        }
+      } catch (_) {
+        showManualPlayFallback();
+      }
+    };
+
     try {
       const p = cfg.video.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(handlePlayRejected);
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (currentView !== stageName) {
+            return;
+          }
+          if (!cfg.video.muted) {
+            pendingAudioRestore = false;
+            disarmAudioRestore();
+          }
+          cfg.hideFallback();
+        }).catch(tryMutedFallback);
       }
     } catch (_) {
-      handlePlayRejected();
+      tryMutedFallback();
     }
   }
 
@@ -813,6 +919,8 @@
   function revealBirthdayApp(focusHeading = true, { autoplayAudio = true } = {}) {
     currentView = "reveal";
     document.body.dataset.view = currentView;
+    pendingAudioRestore = false;
+    disarmAudioRestore();
     pauseAllVideos();
 
     setScreenHidden(introScreen, true);
@@ -927,14 +1035,14 @@
       if (currentView === "intro" && introVideo && !introVideo.paused) {
         pauseIntroMedia(introVideo, false);
         showFirstFallback(
-          "Reduced motion is active. Tap Play with sound to watch, or skip ahead.",
+          "Reduced motion is active. Tap Play Intro to watch, or skip ahead.",
           true
         );
       }
       if (currentView === "second" && secondVideo && !secondVideo.paused) {
         pauseIntroMedia(secondVideo, false);
         showSecondFallback(
-          "Reduced motion is active. Tap Play with sound to watch, or skip to the photo book.",
+          "Reduced motion is active. Tap Play Film to watch, or skip to the photo book.",
           true
         );
       }
@@ -970,6 +1078,8 @@
 
   if (playIntroBtn) {
     playIntroBtn.addEventListener("click", () => {
+      pendingAudioRestore = false;
+      disarmAudioRestore();
       startFirstFilm({
         autoplay: true,
         resetTime: introVideo ? introVideo.ended : false,
@@ -1005,6 +1115,8 @@
 
   if (playSecondBtn) {
     playSecondBtn.addEventListener("click", () => {
+      pendingAudioRestore = false;
+      disarmAudioRestore();
       startSecondFilm({
         autoplay: true,
         resetTime: secondVideo ? secondVideo.ended : false,
