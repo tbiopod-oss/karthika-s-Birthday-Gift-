@@ -35,10 +35,13 @@
   const albumProgress = document.getElementById("albumProgress");
   const bookSpread = document.getElementById("bookSpread");
   const leftPhoto = document.getElementById("leftPhoto");
+  const albumVideo = document.getElementById("albumVideo");
   const leftCaption = document.getElementById("leftCaption");
   const leftPageNum = document.getElementById("leftPageNum");
+  const albumPageRight = document.getElementById("albumPageRight");
   const rightPhoto = document.getElementById("rightPhoto");
   const rightCaption = document.getElementById("rightCaption");
+  const albumEndleaf = document.getElementById("albumEndleaf");
   const rightPageNum = document.getElementById("rightPageNum");
   const prevPageBtn = document.getElementById("prevPageBtn");
   const nextPageBtn = document.getElementById("nextPageBtn");
@@ -50,57 +53,163 @@
   const birthdayHeading = document.getElementById("birthdayHeading");
   const replayIntroBtn = document.getElementById("replayIntroBtn");
 
-  // Exact 10 photos in attachment order with requested handwritten captions
-  const ALBUM_PAGES = [
+  // Exact 25 unique photos + 1 closing cake video in attachment order
+  const ALBUM_ITEMS = [
     {
+      type: "photo",
       src: "assets/photos/photo-01.jpeg",
       caption: "The fountains put on a show. I was looking at you.",
       alt: "Couple smiling in front of colorful lit water fountains at night"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-02.jpeg",
       caption: "One night, a hundred colors, and the two of us.",
       alt: "Couple standing side by side with illuminated fountains glowing behind them"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-03.jpeg",
       caption: "Diwali looked good on us.",
       alt: "Couple smiling beneath warm golden festive lights"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-04.jpeg",
       caption: "A room full of reflections, and I’d still find you first.",
       alt: "Couple standing together inside a bright geometric mirror room"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-05.jpeg",
       caption: "Even the mirrors wanted another photo of us.",
       alt: "Another angle of the couple inside the illuminated mirror room"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-06.jpeg",
       caption: "The best part of going anywhere was going with you.",
       alt: "Couple taking a selfie together under a bright vaulted walkway"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-07.jpeg",
       caption: "We took another one. I’m glad we did.",
       alt: "Couple posing warmly in front of festive golden fairy lights"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-08.jpeg",
       caption: "Your smile outshone every light in the room.",
       alt: "Smiling selfie beside warm sparkling celebration lights"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-09.jpeg",
       caption: "The silly faces are the ones worth keeping.",
       alt: "Couple sharing a playful candid moment seated indoors"
     },
     {
+      type: "photo",
       src: "assets/photos/photo-10.jpeg",
       caption: "If I could turn back to one ordinary moment, I’d pick this one.",
       alt: "Close candid indoor selfie of the couple smiling together"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-11.jpeg",
+      caption: "Every birthday morning feels sweeter when the day begins side by side.",
+      alt: "Couple taking an outdoor birthday walk selfie beside yellow arches"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-12.jpeg",
+      caption: "Two bright smiles making an ordinary walk feel unforgettable.",
+      alt: "Playful close selfie smiling under an arched ceiling"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-13.jpeg",
+      caption: "Under golden arches—nowhere I’d rather wander than with you.",
+      alt: "Full corridor selfie beneath warm yellow architectural arches"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-14.jpeg",
+      caption: "Settling into our booth just before the birthday magic began.",
+      alt: "Couple seated together in a cozy cafe booth"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-15.jpeg",
+      caption: "Home warmth, gentle smiles, and a portrait worth keeping forever.",
+      alt: "Warm indoor portrait together at home in turquoise embroidered kurta"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-16.jpeg",
+      caption: "That radiant turquoise smile lights up every corner of the room.",
+      alt: "Smiling solo portrait in turquoise attire"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-17.jpeg",
+      caption: "Poised, glowing, and effortlessly beautiful on your special day.",
+      alt: "Calm portrait pose wearing glasses and turquoise kurta"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-18.jpeg",
+      caption: "Cascading fairy lights glowing over an emerald celebration wall.",
+      alt: "Lush green celebration wall draped with warm glowing string lights"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-19.jpeg",
+      caption: "The glowing Happy Birthday sign and blossoms waiting just for you.",
+      alt: "Warm white neon Happy Birthday sign surrounded by greenery and pink flowers"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-20.jpeg",
+      caption: "Two glowing candles, pink blossoms, and your brightest birthday smile.",
+      alt: "Standing portrait beside the lit birthday cake and glowing neon Happy Birthday sign"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-21.jpeg",
+      caption: "Violet fairy lights overhead and our birthday cake finally on the table.",
+      alt: "Couple selfie beside the marble table and lit birthday cake under purple lights"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-22.jpeg",
+      caption: "Held close in the glow of your sign—nothing beats this moment.",
+      alt: "Couple embracing warmly in front of the glowing Happy Birthday neon sign"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-23.jpeg",
+      caption: "‘Happy Birthday SOULMATE’ written right across the chocolate plaque.",
+      alt: "Top-down closeup of the birthday cake with lit candles and Happy Birthday SOULMATE plaque"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-24.jpeg",
+      caption: "Holding the Soulmate plaque beside the first golden slices of cake.",
+      alt: "Close view holding the chocolate Happy Birthday SOULMATE plaque beside sliced cake"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/photo-25.jpeg",
+      caption: "First sweet bite of birthday cake—worth every second of waiting.",
+      alt: "Loving bite of birthday cake shared beside the illuminated greenery wall"
+    },
+    {
+      type: "video",
+      src: "assets/cake-cutting.mp4",
+      caption: "Cutting the cake together and sharing the sweetest moment on film.",
+      alt: "Video of cutting the birthday cake and sharing cake together"
     }
   ];
 
@@ -110,7 +219,7 @@
   let isMuted = true;
   let turnTimer = null;
   let currentView = "intro"; // "intro" | "intro1-gate" | "second" | "book-entry" | "photo-book" | "reveal"
-  let currentPhotoIndex = 0; // Tracks active left/single page index (0..9)
+  let currentItemIndex = 0; // Tracks first item index (0..ALBUM_ITEMS.length-1) of current book step
 
   const MUTED_PATH = "M11 5L6 9H2v6h4l5 4V5zm4.5 3.5l5 7m0-7l-5 7";
   const UNMUTED_PATH = "M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7m3-9.5a8.5 8.5 0 0 1 0 12";
@@ -208,6 +317,20 @@
     }
   }
 
+  function stopAlbumVideo() {
+    if (!albumVideo) {
+      return;
+    }
+    try {
+      albumVideo.pause();
+      if (Number.isFinite(albumVideo.currentTime) && albumVideo.currentTime > 0) {
+        albumVideo.currentTime = 0;
+      }
+    } catch (_) {
+      // Ignore
+    }
+  }
+
   function pauseAllVideos() {
     if (introVideo) {
       try {
@@ -223,11 +346,48 @@
         // Ignore
       }
     }
+    stopAlbumVideo();
   }
 
   // =========================================================
   // Hardcover Photo Book Rendering & Page Turns
   // =========================================================
+  function buildBookSteps(single) {
+    if (single) {
+      return ALBUM_ITEMS.map((item, index) => ({
+        isVideo: item.type === "video",
+        leftIndex: index,
+        rightIndex: null
+      }));
+    }
+
+    const steps = [];
+    let i = 0;
+    while (i < ALBUM_ITEMS.length) {
+      if (ALBUM_ITEMS[i].type === "video") {
+        steps.push({ isVideo: true, leftIndex: i, rightIndex: null });
+        i += 1;
+      } else {
+        const nextIsPhoto =
+          i + 1 < ALBUM_ITEMS.length && ALBUM_ITEMS[i + 1].type !== "video";
+        steps.push({
+          isVideo: false,
+          leftIndex: i,
+          rightIndex: nextIsPhoto ? i + 1 : null
+        });
+        i += nextIsPhoto ? 2 : 1;
+      }
+    }
+    return steps;
+  }
+
+  function findStepIndexForItem(steps, itemIndex) {
+    const found = steps.findIndex(
+      (step) => step.leftIndex === itemIndex || step.rightIndex === itemIndex
+    );
+    return found >= 0 ? found : 0;
+  }
+
   function triggerPageTurnAnimation(direction) {
     if (!bookSpread || isReducedMotion() || !direction) {
       return;
@@ -266,66 +426,84 @@
 
   function renderAlbum(direction = null) {
     const single = isSinglePageMode();
+    const steps = buildBookSteps(single);
+    const boundedItem = Math.max(0, Math.min(ALBUM_ITEMS.length - 1, currentItemIndex));
+    const stepIdx = findStepIndexForItem(steps, boundedItem);
+    const step = steps[stepIdx];
+    currentItemIndex = step.leftIndex;
 
-    if (single) {
-      currentPhotoIndex = Math.max(0, Math.min(ALBUM_PAGES.length - 1, currentPhotoIndex));
-      const item = ALBUM_PAGES[currentPhotoIndex];
+    const leftItem = ALBUM_ITEMS[step.leftIndex];
+    const rightItem = step.rightIndex !== null ? ALBUM_ITEMS[step.rightIndex] : null;
+
+    if (bookSpread) {
+      bookSpread.classList.toggle("is-video-step", step.isVideo);
+    }
+
+    if (step.isVideo && leftItem) {
       if (leftPhoto) {
-        leftPhoto.src = item.src;
-        leftPhoto.alt = item.alt;
+        leftPhoto.hidden = true;
       }
-      if (leftCaption) {
-        leftCaption.textContent = item.caption;
+      if (albumVideo) {
+        if (albumVideo.getAttribute("src") !== leftItem.src) {
+          albumVideo.src = leftItem.src;
+        }
+        albumVideo.autoplay = false;
+        albumVideo.setAttribute("aria-label", leftItem.alt);
+        albumVideo.hidden = false;
       }
-      if (leftPageNum) {
-        leftPageNum.textContent = String(currentPhotoIndex + 1);
-      }
-      if (albumProgress) {
-        albumProgress.textContent = `Page ${currentPhotoIndex + 1} of ${ALBUM_PAGES.length}`;
-      }
-      if (prevPageBtn) {
-        prevPageBtn.disabled = currentPhotoIndex === 0;
-      }
-      syncAlbumNextAction(currentPhotoIndex >= ALBUM_PAGES.length - 1);
     } else {
-      // Snap to even spread index (0, 2, 4, 6, 8) so two full photos display per spread
-      const spreadIdx = Math.floor(Math.max(0, Math.min(ALBUM_PAGES.length - 1, currentPhotoIndex)) / 2);
-      currentPhotoIndex = spreadIdx * 2;
-      const totalSpreads = Math.ceil(ALBUM_PAGES.length / 2);
-
-      const leftItem = ALBUM_PAGES[currentPhotoIndex];
-      const rightItem = ALBUM_PAGES[currentPhotoIndex + 1];
-
+      stopAlbumVideo();
+      if (albumVideo) {
+        albumVideo.hidden = true;
+      }
       if (leftPhoto && leftItem) {
+        leftPhoto.hidden = false;
         leftPhoto.src = leftItem.src;
         leftPhoto.alt = leftItem.alt;
       }
-      if (leftCaption && leftItem) {
-        leftCaption.textContent = leftItem.caption;
-      }
-      if (leftPageNum) {
-        leftPageNum.textContent = String(currentPhotoIndex + 1);
-      }
+    }
 
-      if (rightPhoto && rightItem) {
-        rightPhoto.src = rightItem.src;
-        rightPhoto.alt = rightItem.alt;
+    if (leftCaption && leftItem) {
+      leftCaption.textContent = leftItem.caption;
+    }
+    if (leftPageNum) {
+      leftPageNum.textContent = String(step.leftIndex + 1);
+    }
+
+    if (albumPageRight) {
+      const showEndleaf = !single && !step.isVideo && !rightItem;
+      albumPageRight.classList.toggle("is-endleaf", showEndleaf);
+      if (albumEndleaf) {
+        albumEndleaf.hidden = !showEndleaf;
       }
-      if (rightCaption && rightItem) {
-        rightCaption.textContent = rightItem.caption;
+      if (rightPhoto) {
+        if (rightItem) {
+          rightPhoto.hidden = false;
+          rightPhoto.src = rightItem.src;
+          rightPhoto.alt = rightItem.alt;
+        } else {
+          rightPhoto.hidden = true;
+          rightPhoto.removeAttribute("src");
+          rightPhoto.alt = "";
+        }
+      }
+      if (rightCaption) {
+        rightCaption.textContent = rightItem ? rightItem.caption : "";
       }
       if (rightPageNum) {
-        rightPageNum.textContent = String(currentPhotoIndex + 2);
+        rightPageNum.textContent = rightItem ? String(step.rightIndex + 1) : "";
+        rightPageNum.hidden = !rightItem;
       }
-
-      if (albumProgress) {
-        albumProgress.textContent = `Spread ${spreadIdx + 1} of ${totalSpreads}`;
-      }
-      if (prevPageBtn) {
-        prevPageBtn.disabled = spreadIdx === 0;
-      }
-      syncAlbumNextAction(spreadIdx >= totalSpreads - 1);
     }
+
+    if (albumProgress) {
+      const unit = single ? "Page" : "Spread";
+      albumProgress.textContent = `${unit} ${stepIdx + 1} of ${steps.length}`;
+    }
+    if (prevPageBtn) {
+      prevPageBtn.disabled = stepIdx === 0;
+    }
+    syncAlbumNextAction(stepIdx >= steps.length - 1);
 
     if (direction) {
       triggerPageTurnAnimation(direction);
@@ -334,18 +512,21 @@
 
   function stepAlbum(delta) {
     const single = isSinglePageMode();
-    const step = single ? 1 : 2;
-    const maxStart = single ? ALBUM_PAGES.length - 1 : (Math.ceil(ALBUM_PAGES.length / 2) - 1) * 2;
-    const base = single ? currentPhotoIndex : Math.floor(currentPhotoIndex / 2) * 2;
-    if (delta > 0 && base >= maxStart) {
+    const steps = buildBookSteps(single);
+    const stepIdx = findStepIndexForItem(steps, currentItemIndex);
+
+    if (delta > 0 && stepIdx >= steps.length - 1) {
+      stopAlbumVideo();
       revealBirthdayApp(true);
       return;
     }
-    const target = Math.max(0, Math.min(maxStart, base + delta * step));
-    if (target === base) {
+
+    const nextIdx = Math.max(0, Math.min(steps.length - 1, stepIdx + (delta > 0 ? 1 : -1)));
+    if (nextIdx === stepIdx) {
       return;
     }
-    currentPhotoIndex = target;
+    stopAlbumVideo();
+    currentItemIndex = steps[nextIdx].leftIndex;
     renderAlbum(delta > 0 ? "next" : "prev");
   }
 
@@ -355,7 +536,7 @@
     pauseAllVideos();
 
     if (resetToFirst) {
-      currentPhotoIndex = 0;
+      currentItemIndex = 0;
     }
 
     setScreenHidden(introScreen, true);
@@ -547,6 +728,7 @@
   function enterBookEntryGate(useStillImage = false) {
     currentView = "book-entry";
     document.body.dataset.view = currentView;
+    stopAlbumVideo();
 
     setScreenHidden(introScreen, true);
     setScreenHidden(photoBookScreen, true);
@@ -814,7 +996,13 @@
   }
 
   document.addEventListener("keydown", (event) => {
-    if (currentView !== "photo-book" || event.altKey || event.ctrlKey || event.metaKey) {
+    if (
+      currentView !== "photo-book" ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.target === albumVideo
+    ) {
       return;
     }
     if (event.key === "ArrowRight") {

@@ -535,6 +535,81 @@ body {
     0 2px 5px rgba(68, 38, 22, 0.10);
 }
 
+.album-video {
+  display: block;
+  width: min(100%, 400px);
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 5px;
+  background: #231614;
+  border: 1px solid rgba(139, 98, 72, 0.28);
+  border-radius: 6px;
+  box-shadow:
+    0 10px 24px rgba(68, 38, 22, 0.20),
+    0 2px 5px rgba(68, 38, 22, 0.12);
+}
+
+.book-spread.is-video-step {
+  grid-template-columns: minmax(0, 1fr);
+  background: linear-gradient(
+    90deg,
+    #dfd2bc 0%,
+    var(--book-paper-cream) 6%,
+    #f9f5eb 55%,
+    var(--book-paper-warm) 100%
+  );
+}
+
+.book-spread.is-video-step .book-spine,
+.book-spread.is-video-step .album-page-right {
+  display: none;
+}
+
+.book-spread.is-video-step .album-page-left .page-number {
+  left: auto;
+  right: 0.9rem;
+}
+
+.album-page-right.is-endleaf .page-figure {
+  display: none;
+}
+
+.album-endleaf {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem;
+  gap: 0.5rem;
+}
+
+.endleaf-mark {
+  font-size: 1.35rem;
+  color: var(--rose-accent);
+  line-height: 1;
+}
+
+.endleaf-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  font-weight: 600;
+  color: var(--ink-plum);
+}
+
+.endleaf-copy {
+  margin: 0;
+  max-width: 24ch;
+  font-family: var(--font-handwritten);
+  font-size: clamp(0.9rem, 1.4vw, 1.02rem);
+  line-height: 1.5;
+  color: var(--ink-handwritten);
+}
+
 .photo-caption {
   flex: 0 0 auto;
   margin: 0;
