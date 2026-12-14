@@ -97,6 +97,18 @@
     },
     {
       type: "photo",
+      src: "assets/photos/mural-portrait.jpeg",
+      caption: "We stopped for the mural, and I came away with another picture of you.",
+      alt: "Portrait smiling in a gray kurta beside the Periyar wall mural."
+    },
+    {
+      type: "photo",
+      src: "assets/photos/quiet-moment.jpeg",
+      caption: "You were looking at your phone. I was saving this little moment with you.",
+      alt: "Quiet candid moment together in white and gray outfits while looking at a phone."
+    },
+    {
+      type: "photo",
       src: "assets/photos/photo-09.jpeg",
       caption: "The silly faces are the ones worth keeping.",
       alt: "Couple sharing a playful candid moment seated indoors"
@@ -106,6 +118,12 @@
       src: "assets/photos/photo-10.jpeg",
       caption: "If I could turn back to one ordinary moment, I’d pick this one.",
       alt: "Close candid indoor selfie of the couple smiling together"
+    },
+    {
+      type: "photo",
+      src: "assets/photos/theater-hoodie.jpeg",
+      caption: "My favorite part of the movie was the seat beside you.",
+      alt: "Close selfie together seated in a movie theater wearing a white graphic hoodie."
     },
     {
       type: "photo",
