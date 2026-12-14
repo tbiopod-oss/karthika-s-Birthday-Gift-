@@ -39,6 +39,8 @@
   // Screen 4 elements (Dedicated Final Birthday Keepsake Card)
   const birthdayReveal = document.getElementById("birthdayReveal");
   const birthdayHeading = document.getElementById("birthdayHeading");
+  const finaleAudio = document.getElementById("finaleAudio");
+  const finaleAudioBtn = document.getElementById("finaleAudioBtn");
   const replayIntroBtn = document.getElementById("replayIntroBtn");
 
   // Exact 25 unique photos + 1 closing cake video in attachment order
@@ -361,6 +363,77 @@
     }
   }
 
+  const AUDIO_PLAY_PATH = "M8 5v14l11-7z";
+  const AUDIO_PAUSE_PATH = "M7 5h4v14H7zm6 0h4v14h-4z";
+
+  function syncFinaleAudioUI() {
+    if (!finaleAudioBtn) {
+      return;
+    }
+    const isPlaying = Boolean(finaleAudio && !finaleAudio.paused && !finaleAudio.ended);
+    finaleAudioBtn.setAttribute("aria-pressed", isPlaying ? "true" : "false");
+    finaleAudioBtn.setAttribute(
+      "aria-label",
+      isPlaying ? "Pause birthday card audio" : "Play birthday card audio"
+    );
+    const label = finaleAudioBtn.querySelector(".finale-audio-label");
+    if (label) {
+      label.textContent = isPlaying ? "Pause Audio" : "Play Audio";
+    }
+    const iconPath = finaleAudioBtn.querySelector("path");
+    if (iconPath) {
+      iconPath.setAttribute("d", isPlaying ? AUDIO_PAUSE_PATH : AUDIO_PLAY_PATH);
+    }
+  }
+
+  function stopFinaleAudio(resetTime = true) {
+    if (!finaleAudio) {
+      return;
+    }
+    try {
+      finaleAudio.pause();
+      if (resetTime && Number.isFinite(finaleAudio.currentTime) && finaleAudio.currentTime > 0) {
+        finaleAudio.currentTime = 0;
+      }
+    } catch (_) {
+      // Ignore audio pause/reset errors
+    }
+    syncFinaleAudioUI();
+  }
+
+  function playFinaleAudioOnce() {
+    if (!finaleAudio) {
+      return;
+    }
+    finaleAudio.loop = false;
+    finaleAudio.muted = false;
+    try {
+      if (finaleAudio.ended) {
+        finaleAudio.currentTime = 0;
+      }
+      const p = finaleAudio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (currentView !== "reveal") {
+            stopFinaleAudio(true);
+            return;
+          }
+          syncFinaleAudioUI();
+        }).catch(() => {
+          if (currentView !== "reveal") {
+            stopFinaleAudio(true);
+            return;
+          }
+          stopFinaleAudio(false);
+        });
+      } else {
+        syncFinaleAudioUI();
+      }
+    } catch (_) {
+      syncFinaleAudioUI();
+    }
+  }
+
   function pauseAllVideos() {
     if (introVideo) {
       try {
@@ -377,6 +450,7 @@
       }
     }
     stopAlbumVideo(true);
+    stopFinaleAudio(true);
   }
 
   // =========================================================
@@ -631,6 +705,7 @@
 
     pauseIntroMedia(cfg.otherVideo, false);
     stopAlbumVideo(true);
+    stopFinaleAudio(true);
 
     setScreenHidden(birthdayReveal, true);
     setScreenHidden(photoBookScreen, true);
@@ -735,7 +810,7 @@
     });
   }
 
-  function revealBirthdayApp(focusHeading = true) {
+  function revealBirthdayApp(focusHeading = true, { autoplayAudio = true } = {}) {
     currentView = "reveal";
     document.body.dataset.view = currentView;
     pauseAllVideos();
@@ -750,6 +825,12 @@
     if (focusHeading && birthdayHeading) {
       birthdayHeading.focus({ preventScroll: true });
     }
+
+    if (autoplayAudio) {
+      playFinaleAudioOnce();
+    } else {
+      syncFinaleAudioUI();
+    }
   }
 
   function replayAllFromStart() {
@@ -758,6 +839,7 @@
     pauseIntroMedia(introVideo, true);
     pauseIntroMedia(secondVideo, true);
     stopAlbumVideo(true);
+    stopFinaleAudio(true);
     pushHistoryStage("intro", 0);
     startFirstFilm({
       autoplay: !isReducedMotion(),
@@ -985,6 +1067,27 @@
   }
 
   // Screen 4 (Birthday Card) Events
+  if (finaleAudio) {
+    finaleAudio.addEventListener("play", syncFinaleAudioUI);
+    finaleAudio.addEventListener("playing", syncFinaleAudioUI);
+    finaleAudio.addEventListener("pause", syncFinaleAudioUI);
+    finaleAudio.addEventListener("ended", syncFinaleAudioUI);
+  }
+
+  if (finaleAudioBtn) {
+    finaleAudioBtn.addEventListener("click", () => {
+      if (!finaleAudio) {
+        return;
+      }
+      if (finaleAudio.paused || finaleAudio.ended) {
+        playFinaleAudioOnce();
+      } else {
+        finaleAudio.pause();
+        syncFinaleAudioUI();
+      }
+    });
+  }
+
   if (replayIntroBtn) {
     replayIntroBtn.addEventListener("click", replayAllFromStart);
   }

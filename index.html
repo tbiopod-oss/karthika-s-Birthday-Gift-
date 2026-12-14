@@ -320,12 +320,31 @@
           <div class="actions-row">
             <button
               type="button"
+              class="btn btn-secondary btn-compact finale-audio-btn"
+              id="finaleAudioBtn"
+              aria-pressed="false"
+              aria-label="Play birthday card audio"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M8 5v14l11-7z" fill="currentColor" />
+              </svg>
+              <span class="finale-audio-label">Play Audio</span>
+            </button>
+            <button
+              type="button"
               class="btn btn-ghost"
               id="replayIntroBtn"
             >
               Replay Intro
             </button>
           </div>
+
+          <audio
+            id="finaleAudio"
+            src="assets/birthday-message.mp3"
+            preload="none"
+            aria-hidden="true"
+          ></audio>
 
           <div class="download-row">
             <a

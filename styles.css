@@ -781,6 +781,21 @@ body {
     0 10px 24px rgba(115, 35, 75, 0.05);
 }
 
+.hero-dedication::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url("assets/card-hands.png") no-repeat center center / contain;
+  opacity: 0.14;
+}
+
+.hero-dedication > * {
+  position: relative;
+  z-index: 1;
+}
+
 .hero-lead {
   margin: 0;
   font-size: clamp(0.95rem, 1.24vw, 1.08rem);
@@ -828,8 +843,14 @@ body {
 .actions-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.6rem;
   margin-top: 0.25rem;
+}
+
+.finale-audio-btn {
+  gap: 0.42rem;
+  min-height: 44px;
 }
 
 .btn {
