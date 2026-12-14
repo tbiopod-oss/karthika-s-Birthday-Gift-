@@ -747,27 +747,6 @@ body {
   gap: 0.9rem;
 }
 
-.eyebrow-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.eyebrow-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.34rem 0.82rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  background: rgba(238, 124, 161, 0.16);
-  color: #74244a;
-  border: 1px solid rgba(201, 71, 114, 0.34);
-}
-
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
@@ -976,7 +955,6 @@ body {
     align-items: center;
   }
 
-  .eyebrow-row,
   .actions-row,
   .download-row {
     justify-content: center;

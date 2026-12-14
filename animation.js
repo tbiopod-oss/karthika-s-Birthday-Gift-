@@ -147,6 +147,12 @@
     },
     {
       type: "photo",
+      src: "assets/photos/video-call.jpeg",
+      caption: "Even through a screen, your smile made you feel right beside me.",
+      alt: "Smiling on a video call, with a small inset of the other caller."
+    },
+    {
+      type: "photo",
       src: "assets/photos/photo-18.jpeg",
       caption: "Cascading fairy lights glowing over an emerald celebration wall.",
       alt: "Lush green celebration wall draped with warm glowing string lights"
@@ -168,12 +174,6 @@
       src: "assets/photos/photo-21.jpeg",
       caption: "Violet fairy lights overhead and our birthday cake finally on the table.",
       alt: "Couple selfie beside the marble table and lit birthday cake under purple lights"
-    },
-    {
-      type: "photo",
-      src: "assets/photos/photo-22.jpeg",
-      caption: "Held close in the glow of your sign—nothing beats this moment.",
-      alt: "Couple embracing warmly in front of the glowing Happy Birthday neon sign"
     },
     {
       type: "photo",
