@@ -4,30 +4,18 @@
   // Screen 1 elements (Opening Rose-Petal Intro)
   const introScreen = document.getElementById("introScreen");
   const introVideo = document.getElementById("introVideo");
-  const soundToggleBtn = document.getElementById("soundToggleBtn");
   const skipIntroBtn = document.getElementById("skipIntroBtn");
-  const firstContinueGate = document.getElementById("firstContinueGate");
-  const continueToSecondBtn = document.getElementById("continueToSecondBtn");
-  const replayFirstBtn = document.getElementById("replayFirstBtn");
   const introFallback = document.getElementById("introFallback");
   const introFallbackText = document.getElementById("introFallbackText");
   const playIntroBtn = document.getElementById("playIntroBtn");
-  const fallbackSkipBtn = document.getElementById("fallbackSkipBtn");
 
-  // Screen 2 elements (Heart-Book Film -> Held Open Blank Book)
+  // Screen 2 elements (Heart-Book Film)
   const secondScreen = document.getElementById("secondScreen");
   const secondVideo = document.getElementById("secondVideo");
-  const bookEndStill = document.getElementById("bookEndStill");
-  const secondSoundToggleBtn = document.getElementById("secondSoundToggleBtn");
   const skipSecondBtn = document.getElementById("skipSecondBtn");
-  const bookEntryGate = document.getElementById("bookEntryGate");
-  const openPhotoBookBtn = document.getElementById("openPhotoBookBtn");
-  const openBirthdayCardBtn = document.getElementById("openBirthdayCardBtn");
-  const replaySecondBtn = document.getElementById("replaySecondBtn");
   const secondFallback = document.getElementById("secondFallback");
   const secondFallbackText = document.getElementById("secondFallbackText");
   const playSecondBtn = document.getElementById("playSecondBtn");
-  const secondFallbackSkipBtn = document.getElementById("secondFallbackSkipBtn");
 
   // Screen 3 elements (Interactive Hardcover Photo Album)
   const photoBookScreen = document.getElementById("photoBookScreen");
@@ -222,13 +210,12 @@
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const singlePageQuery = window.matchMedia("(max-width: 780px)");
 
-  let isMuted = true;
   let turnTimer = null;
-  let currentView = "intro"; // "intro" | "intro1-gate" | "second" | "book-entry" | "photo-book" | "reveal"
+  let currentView = "intro"; // "intro" | "second" | "photo-book" | "reveal"
   let currentItemIndex = 0; // Tracks first item index (0..ALBUM_ITEMS.length-1) of current book step
-
-  const MUTED_PATH = "M11 5L6 9H2v6h4l5 4V5zm4.5 3.5l5 7m0-7l-5 7";
-  const UNMUTED_PATH = "M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7m3-9.5a8.5 8.5 0 0 1 0 12";
+  let lastAlbumItemIndex = 0;
+  let navTrail = ["intro"];
+  let navPos = 0;
 
   function isReducedMotion() {
     return reducedMotionQuery.matches;
@@ -246,28 +233,61 @@
     el.setAttribute("aria-hidden", hidden ? "true" : "false");
   }
 
-  function syncSoundUI() {
-    if (introVideo) {
-      introVideo.muted = isMuted;
+  function ensureVideoSoundOn(videoEl) {
+    if (!videoEl) {
+      return;
     }
-    if (secondVideo) {
-      secondVideo.muted = isMuted;
+    videoEl.defaultMuted = false;
+    videoEl.muted = false;
+    if (typeof videoEl.volume === "number" && videoEl.volume === 0) {
+      videoEl.volume = 1;
     }
+  }
 
-    const buttons = [soundToggleBtn, secondSoundToggleBtn];
-    for (const btn of buttons) {
-      if (!btn) {
-        continue;
+  function clampItemIndex(index) {
+    const parsed = typeof index === "number" && Number.isFinite(index) ? Math.trunc(index) : 0;
+    return Math.max(0, Math.min(ALBUM_ITEMS.length - 1, parsed));
+  }
+
+  function makeHistoryState(stage, itemIndex = lastAlbumItemIndex) {
+    return {
+      k1: true,
+      seq: navPos,
+      stage,
+      itemIndex: clampItemIndex(itemIndex)
+    };
+  }
+
+  function pushHistoryStage(stage, itemIndex = lastAlbumItemIndex) {
+    navPos += 1;
+    navTrail = navTrail.slice(0, navPos);
+    navTrail.push(stage);
+    try {
+      window.history.pushState(makeHistoryState(stage, itemIndex), "");
+    } catch (_) {
+      // Ignore if history API is unavailable
+    }
+  }
+
+  function syncAlbumHistoryState() {
+    lastAlbumItemIndex = clampItemIndex(currentItemIndex);
+    const state = window.history.state;
+    if (state && state.k1 && state.stage === "photo-book") {
+      try {
+        window.history.replaceState(makeHistoryState("photo-book", lastAlbumItemIndex), "");
+      } catch (_) {
+        // Ignore
       }
-      btn.setAttribute("aria-pressed", isMuted ? "false" : "true");
-      const label = btn.querySelector(".sound-label");
-      if (label) {
-        label.textContent = isMuted ? "Unmute Sound" : "Mute Sound";
-      }
-      const iconPath = btn.querySelector("path");
-      if (iconPath) {
-        iconPath.setAttribute("d", isMuted ? MUTED_PATH : UNMUTED_PATH);
-      }
+    }
+  }
+
+  function focusFallbackIfUnfocused(btn) {
+    if (!btn || btn.hidden) {
+      return;
+    }
+    const active = document.activeElement;
+    if (!active || active === document.body || active === document.documentElement) {
+      btn.focus({ preventScroll: true });
     }
   }
 
@@ -309,17 +329,17 @@
     }
   }
 
-  function seekToLastFrame(videoEl) {
+  function pauseIntroMedia(videoEl, resetTime = false) {
     if (!videoEl) {
       return;
     }
     try {
       videoEl.pause();
-      if (Number.isFinite(videoEl.duration) && videoEl.duration > 0.1) {
-        videoEl.currentTime = Math.max(0, videoEl.duration - 0.04);
+      if (resetTime && Number.isFinite(videoEl.currentTime) && videoEl.currentTime > 0) {
+        videoEl.currentTime = 0;
       }
     } catch (_) {
-      // Ignore seek errors when metadata is unavailable
+      // Ignore media pause/seek errors when unready
     }
   }
 
@@ -529,8 +549,7 @@
     const stepIdx = findStepIndexForItem(steps, currentItemIndex);
 
     if (delta > 0 && stepIdx >= steps.length - 1) {
-      stopAlbumVideo(true);
-      revealBirthdayApp(true);
+      advanceFromBookToCard();
       return;
     }
 
@@ -540,17 +559,22 @@
     }
     stopAlbumVideo(!steps[nextIdx].isVideo);
     currentItemIndex = steps[nextIdx].leftIndex;
+    lastAlbumItemIndex = currentItemIndex;
+    syncAlbumHistoryState();
     renderAlbum(delta > 0 ? "next" : "prev");
   }
 
-  function openPhotoBook(resetToFirst = true) {
+  function openPhotoBook(resetToFirst = true, restoredIndex = null) {
     currentView = "photo-book";
     document.body.dataset.view = currentView;
     pauseAllVideos();
 
     if (resetToFirst) {
       currentItemIndex = 0;
+    } else if (typeof restoredIndex === "number") {
+      currentItemIndex = clampItemIndex(restoredIndex);
     }
+    lastAlbumItemIndex = clampItemIndex(currentItemIndex);
 
     setScreenHidden(introScreen, true);
     setScreenHidden(secondScreen, true);
@@ -567,224 +591,148 @@
   // =========================================================
   // Film 1, Film 2 & Birthday Card Navigation
   // =========================================================
-  function showFirstContinueGate(holdFinalFrame = true) {
+  const INTRO_STAGE_CONFIG = {
+    intro: {
+      screen: introScreen,
+      otherScreen: secondScreen,
+      video: introVideo,
+      otherVideo: secondVideo,
+      playBtn: playIntroBtn,
+      showFallback: showFirstFallback,
+      hideFallback: hideFirstFallback,
+      hideOtherFallback: hideSecondFallback,
+      reducedMsg: "Reduced motion is active. Tap Play with sound to watch, or skip ahead.",
+      pausedMsg: "Intro film paused. Tap Play with sound to watch, or skip ahead.",
+      blockedMsg: "Tap Play with sound to start the film with audio."
+    },
+    second: {
+      screen: secondScreen,
+      otherScreen: introScreen,
+      video: secondVideo,
+      otherVideo: introVideo,
+      playBtn: playSecondBtn,
+      showFallback: showSecondFallback,
+      hideFallback: hideSecondFallback,
+      hideOtherFallback: hideFirstFallback,
+      reducedMsg: "Reduced motion is active. Tap Play with sound to watch, or skip to the photo book.",
+      pausedMsg: "Second film paused. Tap Play with sound to watch, or skip to the photo book.",
+      blockedMsg: "Tap Play with sound to watch the film with audio."
+    }
+  };
+
+  function startIntroStage(stageName, { autoplay = true, resetTime = false, fromHistory = false, allowReducedMotionPlay = false } = {}) {
+    const cfg = INTRO_STAGE_CONFIG[stageName];
+    if (!cfg) {
+      return;
+    }
+
+    currentView = stageName;
+    document.body.dataset.view = currentView;
+
+    pauseIntroMedia(cfg.otherVideo, false);
+    stopAlbumVideo(true);
+
+    setScreenHidden(birthdayReveal, true);
+    setScreenHidden(photoBookScreen, true);
+    setScreenHidden(cfg.otherScreen, true);
+    setScreenHidden(cfg.screen, false);
+
+    cfg.hideOtherFallback();
+
+    if (!cfg.video) {
+      return;
+    }
+
+    ensureVideoSoundOn(cfg.video);
+    cfg.video.autoplay = false;
+
+    if (resetTime || cfg.video.ended) {
+      pauseIntroMedia(cfg.video, true);
+    }
+
+    const blockedByReducedMotion = isReducedMotion() && !allowReducedMotionPlay;
+    if (fromHistory || !autoplay || blockedByReducedMotion) {
+      pauseIntroMedia(cfg.video, fromHistory);
+      cfg.showFallback(blockedByReducedMotion ? cfg.reducedMsg : cfg.pausedMsg, true);
+      if (fromHistory && cfg.playBtn) {
+        focusFallbackIfUnfocused(cfg.playBtn);
+      }
+      return;
+    }
+
+    cfg.hideFallback();
+    const handlePlayRejected = () => {
+      if (currentView !== stageName) {
+        return;
+      }
+      ensureVideoSoundOn(cfg.video);
+      pauseIntroMedia(cfg.video, false);
+      cfg.showFallback(cfg.blockedMsg, true);
+      focusFallbackIfUnfocused(cfg.playBtn);
+    };
+
+    try {
+      const p = cfg.video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(handlePlayRejected);
+      }
+    } catch (_) {
+      handlePlayRejected();
+    }
+  }
+
+  function startFirstFilm(options = {}) {
+    startIntroStage("intro", options);
+  }
+
+  function startSecondFilm(options = {}) {
+    startIntroStage("second", { resetTime: true, ...options });
+  }
+
+  function advanceFromFirstToSecond() {
     if (currentView !== "intro") {
       return;
     }
-    currentView = "intro1-gate";
-    document.body.dataset.view = currentView;
-
-    if (holdFinalFrame && introVideo && !introVideo.ended) {
-      seekToLastFrame(introVideo);
-    } else if (introVideo) {
-      try {
-        introVideo.pause();
-      } catch (_) {
-        // Ignore
-      }
-    }
-
-    hideFirstFallback();
-    if (skipIntroBtn) {
-      skipIntroBtn.hidden = true;
-    }
-    if (firstContinueGate) {
-      firstContinueGate.hidden = false;
-    }
-    if (continueToSecondBtn) {
-      continueToSecondBtn.focus({ preventScroll: true });
-    }
+    pauseIntroMedia(introVideo, false);
+    pushHistoryStage("second", lastAlbumItemIndex);
+    startSecondFilm({
+      autoplay: !isReducedMotion(),
+      resetTime: true,
+      fromHistory: false
+    });
   }
 
-  function startFirstFilm(explicitUserAction = false) {
-    currentView = "intro";
-    document.body.dataset.view = currentView;
-
-    if (secondVideo) {
-      try {
-        secondVideo.pause();
-      } catch (_) {
-        // Ignore
-      }
-    }
-
-    setScreenHidden(birthdayReveal, true);
-    setScreenHidden(photoBookScreen, true);
-    setScreenHidden(secondScreen, true);
-    setScreenHidden(introScreen, false);
-
-    if (firstContinueGate) {
-      firstContinueGate.hidden = true;
-    }
-    if (skipIntroBtn) {
-      skipIntroBtn.hidden = false;
-    }
-    if (bookEndStill) {
-      bookEndStill.hidden = true;
-    }
-    if (bookEntryGate) {
-      bookEntryGate.hidden = true;
-    }
-    if (skipSecondBtn) {
-      skipSecondBtn.hidden = false;
-    }
-    hideSecondFallback();
-    syncSoundUI();
-
-    if (!introVideo) {
+  function advanceFromSecondToBook() {
+    if (currentView !== "second") {
       return;
     }
-
-    if (isReducedMotion() && !explicitUserAction) {
-      introVideo.removeAttribute("autoplay");
-      try {
-        introVideo.pause();
-      } catch (_) {
-        // Ignore
-      }
-      showFirstFallback(
-        "Reduced motion is active. Watch the film on demand or continue ahead.",
-        true
-      );
-      return;
-    }
-
-    hideFirstFallback();
-    try {
-      const p = introVideo.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          showFirstFallback(
-            "Playback paused by browser policy. Tap Play Intro or continue ahead.",
-            true
-          );
-        });
-      }
-    } catch (_) {
-      showFirstFallback(
-        "Playback paused by browser policy. Tap Play Intro or continue ahead.",
-        true
-      );
-    }
+    pauseIntroMedia(secondVideo, false);
+    currentItemIndex = 0;
+    lastAlbumItemIndex = 0;
+    pushHistoryStage("photo-book", 0);
+    openPhotoBook(true);
   }
 
-  function startSecondFilm(explicitUserAction = false) {
-    currentView = "second";
-    document.body.dataset.view = currentView;
-
-    if (introVideo) {
-      try {
-        introVideo.pause();
-      } catch (_) {
-        // Ignore
-      }
-    }
-
-    setScreenHidden(introScreen, true);
-    setScreenHidden(photoBookScreen, true);
-    setScreenHidden(birthdayReveal, true);
-    setScreenHidden(secondScreen, false);
-
-    if (bookEndStill) {
-      bookEndStill.hidden = true;
-    }
-    if (bookEntryGate) {
-      bookEntryGate.hidden = true;
-    }
-    if (skipSecondBtn) {
-      skipSecondBtn.hidden = false;
-    }
-    hideSecondFallback();
-    syncSoundUI();
-
-    if (!secondVideo) {
-      return;
-    }
-
-    if (isReducedMotion() && !explicitUserAction) {
-      try {
-        secondVideo.pause();
-      } catch (_) {
-        // Ignore
-      }
-      showSecondFallback(
-        "Reduced motion is active. Press Play Film to watch, or view the open keepsake book.",
-        true
-      );
-      if (secondFallbackSkipBtn) {
-        secondFallbackSkipBtn.focus({ preventScroll: true });
-      }
-      return;
-    }
-
-    try {
-      if (explicitUserAction && secondVideo.currentTime > 0 && secondVideo.ended) {
-        secondVideo.currentTime = 0;
-      }
-      const p = secondVideo.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          showSecondFallback(
-            "Playback paused by browser policy. Tap Play Film or view the open keepsake book.",
-            true
-          );
-        });
-      }
-    } catch (_) {
-      showSecondFallback(
-        "Playback paused by browser policy. Tap Play Film or view the open keepsake book.",
-        true
-      );
-    }
-  }
-
-  function enterBookEntryGate(useStillImage = false) {
-    currentView = "book-entry";
-    document.body.dataset.view = currentView;
+  function advanceFromBookToCard() {
+    syncAlbumHistoryState();
     stopAlbumVideo(true);
+    pushHistoryStage("reveal", lastAlbumItemIndex);
+    revealBirthdayApp(true);
+  }
 
-    setScreenHidden(introScreen, true);
-    setScreenHidden(photoBookScreen, true);
-    setScreenHidden(birthdayReveal, true);
-    setScreenHidden(secondScreen, false);
-
-    hideSecondFallback();
-    if (skipSecondBtn) {
-      skipSecondBtn.hidden = true;
+  function goBackToFilmFromAlbum() {
+    syncAlbumHistoryState();
+    stopAlbumVideo(true);
+    if (navPos > 0 && navTrail[navPos - 1] === "second") {
+      window.history.back();
+      return;
     }
-
-    if (secondVideo) {
-      if (useStillImage || secondVideo.error || secondVideo.readyState < 1) {
-        try {
-          secondVideo.pause();
-        } catch (_) {
-          // Ignore
-        }
-        if (bookEndStill) {
-          bookEndStill.hidden = false;
-        }
-      } else if (!secondVideo.ended) {
-        seekToLastFrame(secondVideo);
-        if (bookEndStill) {
-          bookEndStill.hidden = false;
-        }
-      } else {
-        try {
-          secondVideo.pause();
-        } catch (_) {
-          // Ignore
-        }
-      }
-    } else if (bookEndStill) {
-      bookEndStill.hidden = false;
-    }
-
-    if (bookEntryGate) {
-      bookEntryGate.hidden = false;
-    }
-    if (openPhotoBookBtn) {
-      openPhotoBookBtn.focus({ preventScroll: true });
-    }
+    pushHistoryStage("second", lastAlbumItemIndex);
+    startSecondFilm({
+      autoplay: false,
+      resetTime: true,
+      fromHistory: true
+    });
   }
 
   function revealBirthdayApp(focusHeading = true) {
@@ -805,21 +753,88 @@
   }
 
   function replayAllFromStart() {
-    if (introVideo) {
-      try {
-        introVideo.currentTime = 0;
-      } catch (_) {
-        // Ignore
-      }
+    currentItemIndex = 0;
+    lastAlbumItemIndex = 0;
+    pauseIntroMedia(introVideo, true);
+    pauseIntroMedia(secondVideo, true);
+    stopAlbumVideo(true);
+    pushHistoryStage("intro", 0);
+    startFirstFilm({
+      autoplay: !isReducedMotion(),
+      resetTime: true,
+      fromHistory: false
+    });
+  }
+
+  function applyHistoryState(state, { initialLoad = false } = {}) {
+    if (!state || !state.k1 || typeof state.stage !== "string") {
+      navPos = 0;
+      startFirstFilm({
+        autoplay: initialLoad && !isReducedMotion(),
+        resetTime: !initialLoad,
+        fromHistory: !initialLoad
+      });
+      return;
     }
-    if (secondVideo) {
-      try {
-        secondVideo.currentTime = 0;
-      } catch (_) {
-        // Ignore
-      }
+
+    if (typeof state.seq === "number") {
+      navPos = Math.max(0, state.seq);
+      navTrail[navPos] = state.stage;
     }
-    startFirstFilm(!isReducedMotion());
+
+    if (typeof state.itemIndex === "number") {
+      lastAlbumItemIndex = clampItemIndex(state.itemIndex);
+    }
+
+    switch (state.stage) {
+      case "intro":
+        startFirstFilm({
+          autoplay: initialLoad && !isReducedMotion(),
+          resetTime: !initialLoad,
+          fromHistory: !initialLoad
+        });
+        break;
+      case "second":
+        startSecondFilm({
+          autoplay: false,
+          resetTime: true,
+          fromHistory: true
+        });
+        break;
+      case "photo-book":
+        openPhotoBook(false, lastAlbumItemIndex);
+        break;
+      case "reveal":
+        revealBirthdayApp(true);
+        break;
+      default:
+        startFirstFilm({
+          autoplay: false,
+          resetTime: true,
+          fromHistory: true
+        });
+        break;
+    }
+  }
+
+  function initHistoryAndStart() {
+    const existing = window.history.state;
+    if (existing && existing.k1 && typeof existing.stage === "string") {
+      applyHistoryState(existing, { initialLoad: true });
+      return;
+    }
+    navPos = 0;
+    navTrail = ["intro"];
+    try {
+      window.history.replaceState(makeHistoryState("intro", 0), "");
+    } catch (_) {
+      // Ignore if history API is unavailable
+    }
+    startFirstFilm({
+      autoplay: !isReducedMotion(),
+      resetTime: false,
+      fromHistory: false
+    });
   }
 
   function syncMotionUI() {
@@ -828,16 +843,16 @@
     if (reduced) {
       document.body.dataset.motionState = "reduced";
       if (currentView === "intro" && introVideo && !introVideo.paused) {
-        introVideo.pause();
+        pauseIntroMedia(introVideo, false);
         showFirstFallback(
-          "Reduced motion is active. Watch the film on demand or continue ahead.",
+          "Reduced motion is active. Tap Play with sound to watch, or skip ahead.",
           true
         );
       }
       if (currentView === "second" && secondVideo && !secondVideo.paused) {
-        secondVideo.pause();
+        pauseIntroMedia(secondVideo, false);
         showSecondFallback(
-          "Reduced motion is active. Press Play Film to watch, or view the open keepsake book.",
+          "Reduced motion is active. Tap Play with sound to watch, or skip to the photo book.",
           true
         );
       }
@@ -850,12 +865,12 @@
   // Screen 1 Events
   if (introVideo) {
     introVideo.addEventListener("ended", () => {
-      showFirstContinueGate(false);
+      advanceFromFirstToSecond();
     });
 
     introVideo.addEventListener("error", () => {
       showFirstFallback(
-        "Could not load the intro film. Continue to the next chapter.",
+        "Could not load the intro film. Select Skip Intro to continue.",
         false
       );
     });
@@ -865,121 +880,55 @@
     });
   }
 
-  if (soundToggleBtn) {
-    soundToggleBtn.addEventListener("click", () => {
-      isMuted = !isMuted;
-      syncSoundUI();
-    });
-  }
-
   if (skipIntroBtn) {
     skipIntroBtn.addEventListener("click", () => {
-      showFirstContinueGate(true);
-    });
-  }
-
-  if (fallbackSkipBtn) {
-    fallbackSkipBtn.addEventListener("click", () => {
-      showFirstContinueGate(true);
+      advanceFromFirstToSecond();
     });
   }
 
   if (playIntroBtn) {
     playIntroBtn.addEventListener("click", () => {
-      startFirstFilm(true);
-    });
-  }
-
-  if (continueToSecondBtn) {
-    continueToSecondBtn.addEventListener("click", () => {
-      startSecondFilm(!isReducedMotion());
-    });
-  }
-
-  if (replayFirstBtn && introVideo) {
-    replayFirstBtn.addEventListener("click", () => {
-      try {
-        introVideo.currentTime = 0;
-      } catch (_) {
-        // Ignore
-      }
-      startFirstFilm(true);
+      startFirstFilm({
+        autoplay: true,
+        resetTime: introVideo ? introVideo.ended : false,
+        fromHistory: false,
+        allowReducedMotionPlay: true
+      });
     });
   }
 
   // Screen 2 Events
   if (secondVideo) {
     secondVideo.addEventListener("ended", () => {
-      enterBookEntryGate(false);
+      advanceFromSecondToBook();
     });
 
     secondVideo.addEventListener("error", () => {
       showSecondFallback(
-        "Could not load the second film. You can still view the open keepsake book.",
+        "Could not load the second film. Select Skip to Book to open the photo album.",
         false
       );
     });
 
     secondVideo.addEventListener("playing", () => {
       hideSecondFallback();
-      if (bookEndStill) {
-        bookEndStill.hidden = true;
-      }
-    });
-  }
-
-  if (secondSoundToggleBtn) {
-    secondSoundToggleBtn.addEventListener("click", () => {
-      isMuted = !isMuted;
-      syncSoundUI();
     });
   }
 
   if (skipSecondBtn) {
     skipSecondBtn.addEventListener("click", () => {
-      enterBookEntryGate(true);
+      advanceFromSecondToBook();
     });
   }
 
-  if (secondFallbackSkipBtn) {
-    secondFallbackSkipBtn.addEventListener("click", () => {
-      enterBookEntryGate(true);
-    });
-  }
-
-  if (playSecondBtn && secondVideo) {
+  if (playSecondBtn) {
     playSecondBtn.addEventListener("click", () => {
-      if (secondVideo.ended) {
-        try {
-          secondVideo.currentTime = 0;
-        } catch (_) {
-          // Ignore
-        }
-      }
-      startSecondFilm(true);
-    });
-  }
-
-  if (replaySecondBtn && secondVideo) {
-    replaySecondBtn.addEventListener("click", () => {
-      try {
-        secondVideo.currentTime = 0;
-      } catch (_) {
-        // Ignore
-      }
-      startSecondFilm(true);
-    });
-  }
-
-  if (openPhotoBookBtn) {
-    openPhotoBookBtn.addEventListener("click", () => {
-      openPhotoBook(true);
-    });
-  }
-
-  if (openBirthdayCardBtn) {
-    openBirthdayCardBtn.addEventListener("click", () => {
-      revealBirthdayApp(true);
+      startSecondFilm({
+        autoplay: true,
+        resetTime: secondVideo ? secondVideo.ended : false,
+        fromHistory: false,
+        allowReducedMotionPlay: true
+      });
     });
   }
 
@@ -998,13 +947,13 @@
 
   if (albumBirthdayBtn) {
     albumBirthdayBtn.addEventListener("click", () => {
-      revealBirthdayApp(true);
+      advanceFromBookToCard();
     });
   }
 
   if (albumBackBookBtn) {
     albumBackBookBtn.addEventListener("click", () => {
-      enterBookEntryGate(true);
+      goBackToFilmFromAlbum();
     });
   }
 
@@ -1040,13 +989,17 @@
     replayIntroBtn.addEventListener("click", replayAllFromStart);
   }
 
+  // Native Browser / Trackpad Swipe History Navigation
+  window.addEventListener("popstate", (event) => {
+    applyHistoryState(event.state, { initialLoad: false });
+  });
+
   if (typeof reducedMotionQuery.addEventListener === "function") {
     reducedMotionQuery.addEventListener("change", syncMotionUI);
   } else if (typeof reducedMotionQuery.addListener === "function") {
     reducedMotionQuery.addListener(syncMotionUI);
   }
 
-  syncSoundUI();
   syncMotionUI();
-  startFirstFilm(false);
+  initHistoryAndStart();
 })();
