@@ -914,18 +914,24 @@ body {
 
 .download-row {
   margin-top: -0.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.05rem;
 }
 
 .download-card-link {
   display: inline-flex;
   align-items: center;
   gap: 0.36rem;
+  padding-block: 0.2rem;
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--ink-plum-soft);
   text-decoration: underline;
   text-decoration-color: rgba(107, 67, 90, 0.36);
   text-underline-offset: 3px;
+  touch-action: manipulation;
   transition: color 150ms ease, text-decoration-color 150ms ease;
 }
 
