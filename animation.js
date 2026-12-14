@@ -36,7 +36,6 @@
   const albumBirthdayBtn = document.getElementById("albumBirthdayBtn");
   const albumBackBookBtn = document.getElementById("albumBackBookBtn");
   const albumMusic = document.getElementById("albumMusic");
-  const albumMusicBtn = document.getElementById("albumMusicBtn");
 
   // Screen 4 elements (Dedicated Final Birthday Keepsake Card)
   const birthdayReveal = document.getElementById("birthdayReveal");
@@ -481,32 +480,8 @@
   }
 
   const ALBUM_MUSIC_VOLUME = 0.30;
-  let albumMusicUserOff = false;
   let albumMusicStepIsVideo = false;
   let albumMusicRetryArmed = false;
-
-  function syncAlbumMusicUI() {
-    if (!albumMusicBtn) {
-      return;
-    }
-    const isPlaying = Boolean(albumMusic && !albumMusic.paused && !albumMusic.ended);
-    albumMusicBtn.setAttribute("aria-pressed", isPlaying ? "true" : "false");
-    const label = albumMusicBtn.querySelector(".album-music-label");
-    if (albumMusicStepIsVideo) {
-      albumMusicBtn.setAttribute("aria-label", "Album music paused during video");
-      if (label) {
-        label.textContent = albumMusicUserOff ? "Music: Off" : "Music: Paused";
-      }
-      return;
-    }
-    albumMusicBtn.setAttribute(
-      "aria-label",
-      isPlaying ? "Music on, turn off album music" : "Music off, turn on album music"
-    );
-    if (label) {
-      label.textContent = isPlaying ? "Music: On" : "Music: Off";
-    }
-  }
 
   function disarmAlbumMusicRetry() {
     if (!albumMusicRetryArmed) {
@@ -517,7 +492,7 @@
   }
 
   function onAlbumMusicRetryGesture(event) {
-    if (currentView !== "photo-book" || albumMusicStepIsVideo || albumMusicUserOff) {
+    if (currentView !== "photo-book" || albumMusicStepIsVideo) {
       disarmAlbumMusicRetry();
       return;
     }
@@ -525,10 +500,7 @@
       return;
     }
     disarmAlbumMusicRetry();
-    if (event && event.target && albumMusicBtn && albumMusicBtn.contains(event.target)) {
-      return;
-    }
-    syncAlbumMusicPlayback(false);
+    syncAlbumMusicPlayback();
   }
 
   function armAlbumMusicRetry() {
@@ -548,18 +520,13 @@
         // Ignore
       }
     }
-    syncAlbumMusicUI();
   }
 
-  function syncAlbumMusicPlayback(fromManualClick = false) {
+  function syncAlbumMusicPlayback() {
     if (!albumMusic) {
       return;
     }
-    if (currentView !== "photo-book" || albumMusicStepIsVideo || albumMusicUserOff) {
-      pauseAlbumMusic();
-      return;
-    }
-    if (isReducedMotion() && !fromManualClick) {
+    if (currentView !== "photo-book" || albumMusicStepIsVideo) {
       pauseAlbumMusic();
       return;
     }
@@ -570,7 +537,6 @@
 
     if (!albumMusic.paused) {
       disarmAlbumMusicRetry();
-      syncAlbumMusicUI();
       return;
     }
 
@@ -578,28 +544,21 @@
       const p = albumMusic.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
-          if (currentView !== "photo-book" || albumMusicStepIsVideo || albumMusicUserOff) {
+          if (currentView !== "photo-book" || albumMusicStepIsVideo) {
             pauseAlbumMusic();
             return;
           }
           disarmAlbumMusicRetry();
-          syncAlbumMusicUI();
         }).catch(() => {
-          syncAlbumMusicUI();
-          if (
-            currentView === "photo-book" &&
-            !albumMusicStepIsVideo &&
-            !albumMusicUserOff &&
-            !isReducedMotion()
-          ) {
+          if (currentView === "photo-book" && !albumMusicStepIsVideo) {
             armAlbumMusicRetry();
           }
         });
-      } else {
-        syncAlbumMusicUI();
       }
     } catch (_) {
-      syncAlbumMusicUI();
+      if (currentView === "photo-book" && !albumMusicStepIsVideo) {
+        armAlbumMusicRetry();
+      }
     }
   }
 
@@ -789,7 +748,7 @@
       triggerPageTurnAnimation(direction);
     }
 
-    syncAlbumMusicPlayback(false);
+    syncAlbumMusicPlayback();
   }
 
   function stepAlbum(delta) {
@@ -1208,9 +1167,6 @@
           true
         );
       }
-      if (currentView === "photo-book" && albumMusic && !albumMusic.paused) {
-        pauseAlbumMusic();
-      }
       return;
     }
 
@@ -1316,32 +1272,8 @@
     });
   }
 
-  if (albumMusic) {
-    albumMusic.addEventListener("play", syncAlbumMusicUI);
-    albumMusic.addEventListener("playing", syncAlbumMusicUI);
-    albumMusic.addEventListener("pause", syncAlbumMusicUI);
-    albumMusic.addEventListener("ended", syncAlbumMusicUI);
-  }
-
   if (albumVideo) {
     albumVideo.addEventListener("play", pauseAlbumMusic);
-  }
-
-  if (albumMusicBtn) {
-    albumMusicBtn.addEventListener("click", () => {
-      if (albumMusicStepIsVideo) {
-        albumMusicUserOff = !albumMusicUserOff;
-        pauseAlbumMusic();
-        return;
-      }
-      if (albumMusic && !albumMusic.paused) {
-        albumMusicUserOff = true;
-        pauseAlbumMusic();
-      } else {
-        albumMusicUserOff = false;
-        syncAlbumMusicPlayback(true);
-      }
-    });
   }
 
   document.addEventListener("keydown", (event) => {
